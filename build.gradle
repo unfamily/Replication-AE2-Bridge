@@ -154,6 +154,9 @@ dependencies {
     localRuntime "curse.maven:kubejs-238086:${kubejs_file_id}"
     localRuntime "curse.maven:rhino-416294:${rhino_file_id}"
 
+    // AE2WTLib (optional runtime; repro #46 wireless Matter tab)
+    localRuntime "curse.maven:applied-energistics-2-wireless-terminals-459929:${ae2wtlib_file_id}"
+
     // Recipe viewers (JEI + REI APIs; one runtime viewer). EMI not supported on 26.x.
     compileOnly "curse.maven:jei-238222:${jei_file_id}"
     compileOnly "curse.maven:${rei_mod_maven}:${rei_file_id}"
