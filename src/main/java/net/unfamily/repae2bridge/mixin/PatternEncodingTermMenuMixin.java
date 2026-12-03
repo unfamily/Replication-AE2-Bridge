@@ -108,10 +108,11 @@ public abstract class PatternEncodingTermMenuMixin extends AEBaseMenu implements
         super(menuType, id, playerInventory, host);
     }
 
-    @Inject(method = "<init>(ILnet/minecraft/world/entity/player/Inventory;Lappeng/helpers/IPatternTerminalMenuHost;)V",
+    // 5-arg ctor: used by placed PET (via 3-arg delegate) and AE2WTLib WETMenu directly (#46).
+    @Inject(method = "<init>(Lnet/minecraft/world/inventory/MenuType;ILnet/minecraft/world/entity/player/Inventory;Lappeng/helpers/IPatternTerminalMenuHost;Z)V",
             at = @At("RETURN"))
-    private void repAe2Bridge$registerMatterActions(int id, Inventory inv, IPatternTerminalMenuHost host,
-            CallbackInfo ci) {
+    private void repAe2Bridge$registerMatterActions(MenuType<?> menuType, int id, Inventory inv,
+            IPatternTerminalMenuHost host, boolean bindInventory, CallbackInfo ci) {
         registerClientAction(REPAE2_SET_MATTER_MODE, Boolean.class, this::repAe2Bridge$setMatterModeServer);
         registerClientAction(REPAE2_ENCODE_MATTER, this::repAe2Bridge$encodeMatterServer);
         // AE2 1.21 compares arg.getClass() exactly — must be ArrayList, not List.
