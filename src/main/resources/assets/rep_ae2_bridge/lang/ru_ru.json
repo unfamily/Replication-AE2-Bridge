@@ -1,0 +1,14 @@
+{
+  "item.rep_ae2_bridge.earth": "Земляная материя",
+  "item.rep_ae2_bridge.nether": "Незерская материя",
+  "item.rep_ae2_bridge.organic": "Органическая материя",
+  "item.rep_ae2_bridge.ender": "Эндер-материя",
+  "item.rep_ae2_bridge.metallic": "Металлическая материя",
+  "item.rep_ae2_bridge.precious": "Драгоценная материя",
+  "item.rep_ae2_bridge.living": "Живая материя",
+  "item.rep_ae2_bridge.quantum": "Квантовая материя",
+  "block.rep_ae2_bridge.rep_ae2_bridge": "МЭ репликовый мост",
+  "block.rep_ae2_bridge.repae2bridge": "МЭ репликовый мост",
+  "item.rep_ae2_bridge.repae2bridge": "МЭ репликовый мост",
+  "itemGroup.rep_ae2_bridge.rep_ae2_bridge_tab": "AE2-Replication Bridge"
+}
