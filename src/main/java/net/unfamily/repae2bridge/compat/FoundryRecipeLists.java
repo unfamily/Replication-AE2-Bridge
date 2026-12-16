@@ -69,6 +69,36 @@ public final class FoundryRecipeLists {
         return server != null ? server.getRecipeManager() : null;
     }
 
+    /**
+     * Recipes from the authoritative server-side RecipeManager (dedicated server or
+     * integrated server). Used by the REI common plugin for Server Display Sync.
+     * Empty on a pure client with no integrated server — callers must not use this
+     * client-side for viewer registration on dedicated servers.
+     */
+    public static List<RecipeHolder<MatterFoundryRecipe>> collectServer() {
+        List<RecipeHolder<MatterFoundryRecipe>> list = new ArrayList<>();
+        RecipeManager manager;
+        var server = dev.architectury.utils.GameInstance.getServer();
+        if (server != null) {
+            manager = server.getRecipeManager();
+        } else {
+            Minecraft mc = Minecraft.getInstance();
+            var integrated = mc.getSingleplayerServer();
+            manager = integrated != null ? integrated.getRecipeManager() : null;
+        }
+        if (manager == null) {
+            return list;
+        }
+        for (RecipeHolder<?> holder : manager.getRecipes()) {
+            if (holder.value() instanceof MatterFoundryRecipe) {
+                @SuppressWarnings("unchecked")
+                RecipeHolder<MatterFoundryRecipe> typed = (RecipeHolder<MatterFoundryRecipe>) holder;
+                list.add(typed);
+            }
+        }
+        return list;
+    }
+
     public static List<ItemStack> expandIngredient(Ingredient ingredient, int count) {
         List<ItemStack> stacks = new ArrayList<>();
         int safe = Math.max(1, count);

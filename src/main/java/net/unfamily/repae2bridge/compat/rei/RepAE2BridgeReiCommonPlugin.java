@@ -1,50 +1,36 @@
 package net.unfamily.repae2bridge.compat.rei;
 
+import me.shedaniel.rei.api.common.display.DisplaySerializerRegistry;
 import me.shedaniel.rei.api.common.plugins.REICommonPlugin;
-import me.shedaniel.rei.api.common.transfer.info.stack.SlotAccessorRegistry;
+import me.shedaniel.rei.api.common.registry.display.ServerDisplayRegistry;
 import me.shedaniel.rei.forge.REIPluginCommon;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
-import net.unfamily.repae2bridge.RepAE2Bridge;
+import net.unfamily.repae2bridge.compat.FoundryRecipeLists;
+import net.unfamily.repae2bridge.recipe.MatterFoundryRecipe;
 
 /**
- * Common REI plugin: serialize {@link AppEngSlotAccessor} so the move-items packet
- * recreates our accessor on the server (vanilla would recreate VanillaSlotAccessor instead).
+ * REI common (server + client) plugin for 26.x Server Display Sync.
+ * <p>
+ * On dedicated servers the client never receives full {@code Recipe} objects from
+ * vanilla, and REI's own reload fires before NeoForge's RecipeContentPayload, so the
+ * client-side plugin cannot see Matter Foundry recipes on its own. Registering the
+ * displays here — from the server's real RecipeManager — lets REI deliver them to
+ * every client through its built-in DisplaySyncPacket, with no timing assumptions.
  */
 @REIPluginCommon
 public class RepAE2BridgeReiCommonPlugin implements REICommonPlugin {
 
-    private static final Identifier APPENG_SLOT_ID =
-            Identifier.fromNamespaceAndPath(RepAE2Bridge.MOD_ID, "appeng_slot");
+    @Override
+    public void registerDisplaySerializer(DisplaySerializerRegistry registry) {
+        registry.register(MatterFoundrySyncedReiDisplay.SERIALIZER_ID, MatterFoundrySyncedReiDisplay.Serializer.INSTANCE);
+    }
 
     @Override
-    public void registerSlotAccessors(SlotAccessorRegistry registry) {
-        registry.register(APPENG_SLOT_ID, accessor -> accessor instanceof AppEngSlotAccessor, new SlotAccessorRegistry.Serializer() {
-            @Override
-            public me.shedaniel.rei.api.common.transfer.info.stack.SlotAccessor read(
-                    net.minecraft.world.inventory.AbstractContainerMenu menu,
-                    net.minecraft.world.entity.player.Player player,
-                    CompoundTag tag) {
-                int index = tag.getIntOr("Slot", 0);
-                Slot slot = menu.slots.get(index);
-                return new AppEngSlotAccessor(slot);
-            }
-
-            @Override
-            public CompoundTag save(
-                    net.minecraft.world.inventory.AbstractContainerMenu menu,
-                    net.minecraft.world.entity.player.Player player,
-                    me.shedaniel.rei.api.common.transfer.info.stack.SlotAccessor accessor) {
-                if (!(accessor instanceof AppEngSlotAccessor appeng)) {
-                    throw new IllegalArgumentException("Expected AppEngSlotAccessor");
-                }
-                CompoundTag tag = new CompoundTag();
-                tag.putInt("Slot", appeng.getSlot().index);
-                return tag;
-            }
-        });
+    public void registerDisplays(ServerDisplayRegistry registry) {
+        for (RecipeHolder<MatterFoundryRecipe> holder : FoundryRecipeLists.collectServer()) {
+            registry.add(MatterFoundrySyncedReiDisplay.of(holder));
+        }
     }
 }

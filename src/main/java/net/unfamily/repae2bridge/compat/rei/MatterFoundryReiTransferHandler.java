@@ -45,12 +45,12 @@ public final class MatterFoundryReiTransferHandler implements SimpleTransferHand
 
     @Override
     public List<InputIngredient<ItemStack>> getInputsIndexed(Context context) {
-        if (!(context.getDisplay() instanceof MatterFoundryReiDisplay display)) {
+        if (!(context.getDisplay() instanceof MatterFoundryReiView view)) {
             return SimpleTransferHandler.super.getInputsIndexed(context);
         }
         List<InputIngredient<ItemStack>> indexed = new ArrayList<>();
         int i = 0;
-        for (var ingredient : display.getItemInputs()) {
+        for (var ingredient : view.getItemInputs()) {
             List<ItemStack> stacks = new ArrayList<>();
             for (EntryStack<?> entry : ingredient) {
                 Object value = entry.getValue();

@@ -12,7 +12,6 @@ import me.shedaniel.rei.forge.REIPluginClient;
 
 import net.unfamily.repae2bridge.block.ModBlocks;
 import net.unfamily.repae2bridge.client.gui.MatterFoundryScreen;
-import net.unfamily.repae2bridge.compat.FoundryRecipeLists;
 import net.unfamily.repae2bridge.compat.MegaCellsCompat;
 import net.unfamily.repae2bridge.item.ModItems;
 
@@ -28,9 +27,12 @@ public class RepAE2BridgeReiPlugin implements REIClientPlugin {
 
     @Override
     public void registerDisplays(DisplayRegistry registry) {
-        for (var holder : FoundryRecipeLists.collect()) {
-            registry.add(new MatterFoundryReiDisplay(holder));
-        }
+        // Displays are registered by RepAE2BridgeReiCommonPlugin on the server and
+        // delivered through REI's DisplaySyncPacket (REI 26.x Server Display Sync).
+        // Registering them here as well would duplicate every recipe in single
+        // player, where the integrated server also runs the common plugin.
+        // ReiDisplaySyncGuard covers the edge case of a server whose sync never
+        // arrives (server without REI, proxies stripping payloads).
     }
 
     @Override

@@ -19,7 +19,7 @@ import net.unfamily.repae2bridge.compat.FoundryRecipeLists;
 import net.unfamily.repae2bridge.recipe.MatterFoundryRecipe;
 import net.unfamily.repae2bridge.util.MatterTypeUtil;
 
-public class MatterFoundryReiDisplay implements Display {
+public class MatterFoundryReiDisplay implements Display, MatterFoundryReiView {
 
     private final RecipeHolder<MatterFoundryRecipe> holder;
     private final List<EntryIngredient> itemInputs = new ArrayList<>();
@@ -83,6 +83,11 @@ public class MatterFoundryReiDisplay implements Display {
     @Override
     public Optional<Identifier> getDisplayLocation() {
         return Optional.of(holder.id().identifier());
+    }
+
+    @Override
+    public Identifier getRecipeId() {
+        return holder.id().identifier();
     }
 
     @Override
