@@ -186,6 +186,9 @@ public class MatterFoundryBlockEntity extends BlockEntity
     /** Last synced fingerprint for open-GUI matter display (recipe Y + buffer X). */
     private int lastMatterDisplaySyncHash = Integer.MIN_VALUE;
 
+    /** Game time of the last throttled "waiting for matter" diagnostic log. */
+    private long lastMissingMatterLogTime;
+
     public MatterFoundryBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.MATTER_FOUNDRY_BE.get(), pos, state);
         this.feBuffer = new EnergyStorage(
@@ -266,6 +269,7 @@ public class MatterFoundryBlockEntity extends BlockEntity
 
         // Do not burn FE until the X/Y buffer can satisfy the recipe.
         if (!matterBuffer.hasAllRequired(cachedRecipe)) {
+            logMissingMatterThrottled(cachedRecipe);
             if (progress > 0) {
                 resetProgress();
                 syncToClient();
@@ -274,6 +278,38 @@ public class MatterFoundryBlockEntity extends BlockEntity
         }
 
         advanceCraft(cachedRecipe);
+    }
+
+    /**
+     * Diagnostics (gated by {@code matterFoundryLogging}): report which required matter
+     * types are still missing when the craft is stalled waiting on the X/Y buffer.
+     * Throttled to once every 20 ticks to avoid log spam.
+     */
+    private void logMissingMatterThrottled(MatterFoundryRecipe recipe) {
+        if (!Config.matterFoundryLogging) {
+            return;
+        }
+        long now = level != null ? level.getGameTime() : 0L;
+        if (now - lastMissingMatterLogTime < 20L) {
+            return;
+        }
+        lastMissingMatterLogTime = now;
+        StringBuilder missing = new StringBuilder();
+        for (MatterFoundryRecipe.MatterCost cost : recipe.getMatter()) {
+            IMatterType type = cost.resolve();
+            if (type == null) {
+                missing.append(cost.matterId()).append("=(unresolved) ");
+                continue;
+            }
+            double have = matterBuffer.getAmount(type);
+            if (have + 1e-6 < cost.amount()) {
+                missing.append(cost.matterId()).append('=')
+                        .append((long) Math.floor(have)).append('/').append(cost.amount()).append(' ');
+            }
+        }
+        if (missing.length() > 0) {
+            LOGGER.info("Matter Foundry at {} waiting for matter: {}", worldPosition, missing.toString().trim());
+        }
     }
 
     /**
@@ -602,6 +638,10 @@ public class MatterFoundryBlockEntity extends BlockEntity
         for (MatterFoundryRecipe.MatterCost cost : recipe.getMatter()) {
             IMatterType type = cost.resolve();
             if (type == null) {
+                if (Config.matterFoundryLogging) {
+                    LOGGER.warn("Matter Foundry at {} cannot resolve matter type '{}' from registry",
+                            worldPosition, cost.matterId());
+                }
                 continue;
             }
             double room = matterBuffer.roomFor(recipe, type);
@@ -638,6 +678,10 @@ public class MatterFoundryBlockEntity extends BlockEntity
         for (MatterFoundryRecipe.MatterCost cost : recipe.getMatter()) {
             IMatterType type = cost.resolve();
             if (type == null) {
+                if (Config.matterFoundryLogging) {
+                    LOGGER.warn("Matter Foundry at {} cannot resolve matter type '{}' from registry (AE pull)",
+                            worldPosition, cost.matterId());
+                }
                 continue;
             }
             double room = matterBuffer.roomFor(recipe, type);

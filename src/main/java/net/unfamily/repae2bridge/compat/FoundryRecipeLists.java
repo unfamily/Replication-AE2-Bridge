@@ -23,7 +23,7 @@ public final class FoundryRecipeLists {
 
     public static List<RecipeHolder<MatterFoundryRecipe>> collect() {
         List<RecipeHolder<MatterFoundryRecipe>> list = new ArrayList<>();
-        RecipeManager manager = serverRecipeManager();
+        RecipeManager manager = clientOrServerRecipeManager();
         if (manager == null) {
             return list;
         }
@@ -37,8 +37,18 @@ public final class FoundryRecipeLists {
         return list;
     }
 
-    private static RecipeManager serverRecipeManager() {
+    /**
+     * Recipe manager for recipe viewer plugins. Prefers the client-side copy
+     * ({@code mc.level.getRecipeManager()}), which is synced by the server on both
+     * integrated and dedicated servers, so JEI/EMI/REI lists work in multiplayer too.
+     * Falls back to the integrated server manager for robustness during reload windows
+     * where the client level may briefly hold no recipes yet.
+     */
+    private static RecipeManager clientOrServerRecipeManager() {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            return mc.level.getRecipeManager();
+        }
         MinecraftServer server = mc.getSingleplayerServer();
         return server != null ? server.getRecipeManager() : null;
     }
