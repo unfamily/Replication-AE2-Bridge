@@ -38,17 +38,20 @@ public class MatterTypeUtil {
         MATTER_BY_NAME.clear();
         MATTER_BY_TYPE.clear();
 
-        try {
-            Registry<IMatterType> registry = ReplicationRegistry.MATTER_TYPES_REGISTRY;
-            if (registry == null) {
-                LOGGER.warn("RepAE2Bridge: Matter type registry not ready, skipping matter info loading for now.");
-                return;
-            }
+        Registry<IMatterType> registry = ReplicationRegistry.MATTER_TYPES_REGISTRY;
+        if (registry == null) {
+            LOGGER.warn("RepAE2Bridge: Matter type registry not ready, skipping matter info loading for now.");
+            return;
+        }
 
-            for (var entry : registry.entrySet()) {
-                Identifier id = entry.getKey().identifier();
-                IMatterType matterType = entry.getValue();
-
+        // Per-entry resilience: one broken entry must not wipe the whole cache
+        // (dedicated servers rely on this lazy load — an all-or-nothing failure
+        // silently blocked matter insertion in the Matter Foundry).
+        int skipped = 0;
+        for (var entry : registry.entrySet()) {
+            Identifier id = entry.getKey().identifier();
+            IMatterType matterType = entry.getValue();
+            try {
                 String name = matterType.getName();
                 float[] color = matterType.getColor().get();
                 Identifier texture = resolveTexture(id, name);
@@ -65,18 +68,21 @@ public class MatterTypeUtil {
                     LOGGER.info("RepAE2Bridge: Loaded custom matter '{}' ({}) texture='{}' item='{}'",
                             name, id, texture, DynamicMatterRegistry.getMatterItem(matterType));
                 }
+            } catch (Exception e) {
+                skipped++;
+                LOGGER.error("RepAE2Bridge: Failed to load matter info for '{}' — skipping entry",
+                        id, e);
             }
+        }
 
-            LOGGER.info("RepAE2Bridge: Loaded {} matter types ({} custom by non-replication namespace).",
-                    MATTER_BY_ID.size(),
-                    MATTER_BY_ID.values().stream().filter(i -> i.registryId() != null
-                            && !i.registryId().getNamespace().equals("replication")).count());
+        LOGGER.info("RepAE2Bridge: Loaded {} matter types ({} custom by non-replication namespace){}.",
+                MATTER_BY_ID.size(),
+                MATTER_BY_ID.values().stream().filter(i -> i.registryId() != null
+                        && !i.registryId().getNamespace().equals("replication")).count(),
+                skipped > 0 ? ", " + skipped + " skipped" : "");
 
-            if (MATTER_BY_ID.isEmpty()) {
-                LOGGER.warn("RepAE2Bridge: Matter type registry loaded empty — custom textures/tint will not apply.");
-            }
-        } catch (Exception e) {
-            LOGGER.error("RepAE2Bridge: Failed to load matter types", e);
+        if (MATTER_BY_ID.isEmpty()) {
+            LOGGER.warn("RepAE2Bridge: Matter type registry loaded empty — custom textures/tint will not apply.");
         }
     }
 
@@ -162,6 +168,33 @@ public class MatterTypeUtil {
             loadAllMatters();
         }
         return MATTER_BY_TYPE.get(matterType);
+    }
+
+    /**
+     * Resolves the registry id of a matter type without depending on the info cache.
+     * Cache hit first; on miss falls back to the Replication registry key directly.
+     * <p>
+     * This fallback is critical on dedicated servers: the cache is populated by client
+     * resource events (model baking / sprite loading), which never run server-side. Any
+     * caller that gates matter insertion on this id must not depend on the cache being warm.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static Identifier getRegistryIdOf(@org.jetbrains.annotations.Nullable IMatterType matterType) {
+        if (matterType == null) {
+            return null;
+        }
+        MatterTypeInfo info = getMatterInfo(matterType);
+        if (info != null && info.registryId() != null) {
+            return info.registryId();
+        }
+        var registry = ReplicationRegistry.MATTER_TYPES_REGISTRY;
+        if (registry != null) {
+            var key = registry.getResourceKey(matterType).orElse(null);
+            if (key != null) {
+                return key.identifier();
+            }
+        }
+        return null;
     }
 
     /**

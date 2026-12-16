@@ -2,11 +2,13 @@ package net.unfamily.repae2bridge.events;
 
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 
 import net.unfamily.repae2bridge.block.entity.RepAE2BridgeBlockEntity;
 import net.unfamily.repae2bridge.item.CustomMatterBindings;
+import net.unfamily.repae2bridge.recipe.ModRecipes;
 import com.buuz135.replication.api.IMatterType;
 import net.minecraft.world.item.Item;
 import org.slf4j.Logger;
@@ -60,6 +62,18 @@ public class ServerLifecycleEventHandler {
         } catch (Exception e) {
             LOGGER.error("RepAE2Bridge - Server Starting: Exception during server starting handling", e);
         }
+    }
+
+    /**
+     * Opt the Matter Foundry recipe type into NeoForge's full-recipe sync
+     * (RecipeContentPayload). On 26.x the vanilla client never receives complete
+     * recipes — and recipe-book displays skip {@code isSpecial()} recipes like ours —
+     * so this is the only way clients (and their recipe viewers) can see Foundry
+     * recipes on dedicated servers. The client side is handled by ClientRecipeSync.
+     */
+    @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        event.sendRecipes(ModRecipes.MATTER_FOUNDRY_TYPE.get());
     }
 
     public static Map<Item, IMatterType> getCustomItemToMatterMap() {

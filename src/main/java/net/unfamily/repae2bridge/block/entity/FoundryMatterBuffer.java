@@ -324,11 +324,9 @@ public final class FoundryMatterBuffer {
         if (type == null || type.equals(MatterType.EMPTY)) {
             return null;
         }
-        var info = MatterTypeUtil.getMatterInfo(type);
-        if (info != null && info.registryId() != null) {
-            return info.registryId();
-        }
-        return null;
+        // Cache + registry fallback: must resolve even when the client-only info cache
+        // is cold (dedicated server), otherwise matter insertion is silently blocked.
+        return MatterTypeUtil.getRegistryIdOf(type);
     }
 
     private final class SlotTank implements IMatterTank {
